@@ -1,0 +1,130 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>月落成雪 · Lunaria</title>
+<style>
+body{margin:0;background:#080613;overflow:hidden;color:#ffe6df}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button{background:none;color:inherit;font:12px serif;letter-spacing:2px;border:0;cursor:pointer;padding:14px;-webkit-tap-highlight-color:transparent}
+#gift{position:fixed;transform:translate(-50%,-50%);width:64px;height:64px}
+#again,#sound{position:fixed;top:max(10px,env(safe-area-inset-top));opacity:.78}#again{left:2%}#sound{right:2%}
+#veil{position:fixed;inset:0;background:#090516ac;backdrop-filter:blur(12px);display:grid;place-items:center}
+[hidden]{display:none!important}article{width:min(82vw,350px);text-align:center;background:linear-gradient(145deg,#351931ee,#140f24ee);padding:38px 0;border:1px solid #e9bbaa69;border-radius:50% 50% 12px 12px / 24% 24% 12px 12px;animation:open .65s}p{font:16px/2.15 serif}i{font:italic 30px Georgia}article button{border-bottom:1px solid #ffe6df66}@keyframes open{from{opacity:0;transform:translateY(12vh)}}
+</style>
+<canvas></canvas><button id="again">↻ 重映</button><button id="sound">♪ 音效关</button><button hidden id="gift" aria-label="打开月光礼盒"></button>
+<div id="veil" hidden><article><i>For you</i><p>今晚，月亮落进了湖里。<br>我捞起一点光，系上丝带，<br>留给正读到这里的你。<br><br>圣诞快乐，愿你今夜好梦。</p><button id="close">收下月光</button></article></div>
+<script>
+const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),gift=$('#gift'),veil=$('#veil')
+const {sin,cos,PI,exp,abs}=Math,T=2*PI
+let seed=111,R=()=> (seed=seed*16807%2147483647)/2147483647
+let W,H,D,X,Y,U,wide,begin=-20,spin=0,down,playing=false,ac
+function resize(){
+ W=innerWidth;H=innerHeight;D=Math.min(2,devicePixelRatio,2000/Math.max(W,H));c.width=W*D;c.height=H*D
+ wide=W/H>1.14;U=Math.min(W*1.06,H*(wide?.638:.52));X=W*(wide?.665:.5);Y=H*.748
+ gift.style.left=X+'px';gift.style.top=(Y-.026*U)+'px'
+}
+onresize=resize;resize()
+function glowTile(rgb){
+ let a=document.createElement('canvas');a.width=a.height=192;let b=a.getContext('2d'),gr=b.createRadialGradient(96,96,0,96,96,96)
+ for(let [k,v] of [[0,1],[.07,.69],[.19,.32],[.46,.092],[1,0]])gr.addColorStop(k,'rgba('+rgb+','+v+')')
+ b.fillStyle=gr;b.fillRect(0,0,192,192);return a
+}
+const lights=['255,83,147','255,209,194','119,75,176','255,245,228'].map(glowTile)
+function light(x,y,r,a,i=0){g.globalAlpha=Math.min(1,a);g.drawImage(lights[i],x-r,y-r,r*2,r*2)}
+function star(x,y,r,a){
+ light(x,y,r*2.2,a);light(x,y,r*.83,a,1)
+ g.save();g.translate(x,y);g.globalAlpha=a;g.fillStyle='#fff5eb'
+ for(let j=0;j<8;j++){g.rotate(T/8);g.beginPath();g.moveTo(-r*.035,0);g.lineTo(0,r*(j%2?1:.4));g.lineTo(r*.035,0);g.fill()}g.restore()
+}
+let sky=[],sprays=[],dust=[],waves=[]
+for(let i=0;i<520;i++)sky.push([R(),R(),R(),R()*T])
+for(let i=0;i<850;i++)waves.push([R()-.5,R(),R(),R()*T])
+// Fine, swept crystal fronds. Each strand has its own depth and curvature.
+for(let l=0;l<16;l++){
+ let u=.06+l*.057
+ for(let j=0;j<11+l;j++){
+ let a=T*j/(11+l)+l*2.4,rad=(.026+.344*u)*(.78+.23*R()),h=u+R()*.034
+ for(let f=0;f<4;f++){
+ let s=[],shift=(R()-.5)*.35,dy=R()*.036
+ for(let k=0;k<=9;k++){
+ let p=k/9,b=a+shift+.46*p,r=rad*(.12+.88*p),y=h+.054*sin(PI*p)-dy*p-.018*p**6
+ s.push([cos(b)*r,y,sin(b)*r])
+ if(k>1&&R()<.67)dust.push([b,r+R()*.022,y+R()*.046-.023,R(),R()*T])
+ }
+ sprays.push([s,h,R()])
+ }
+ }
+}
+for(let i=0;i<1600;i++){let u=R();dust.push([T*R(),(.036+.36*u)*R()**.5,u,R(),R()*T])}
+let S=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+function frame(t){
+ let p=Math.max(0,t-begin),e=(a,b)=>S((p-a)/(b-a)),end=e(5.25,6.5),rot=spin+t*.115+2.55*e(.6,6.35),C=cos(rot),B=sin(rot)
+ let zoom=.78+.22*e(.55,4.7)+.063*sin(PI*e(2.9,6.5)),tilt=.1+.55*sin(PI*e(.2,5.8))
+ g.setTransform(D,0,0,D,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'
+ let bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#050514');bg.addColorStop(.52,'#180d24');bg.addColorStop(.748,'#451d39');bg.addColorStop(.75,'#1c1025');bg.addColorStop(1,'#060612');g.fillStyle=bg;g.fillRect(0,0,W,H)
+ g.globalCompositeOperation='lighter';light(X,Y-U*.62,U*1.12,.38,2);light(X,Y-U*.22,U*.84,.23)
+ for(let [x,y,q,f] of sky){let a=(x+.02*sin(t*.37+f))*W,b=((y+t*(.005+q**6*.043))%1)*Y,r=.5+q**7*1.65
+ g.globalAlpha=.38+.26*sin(f+t);g.fillStyle='#ffe1f8';g.fillRect(a,b,r,r);if(q>.962)light(a,b,r*4,.38,1)}
+ let mx=X-.33*U,my=Y-.772*U,mr=U*.044
+ light(mx,my,mr*5,.35,1);g.globalAlpha=.92;g.fillStyle='#ffe6ca';g.beginPath();g.arc(mx,my,mr,.4,4.82);g.bezierCurveTo(mx-.59*mr,my-.22*mr,mx+.26*mr,my+.48*mr,mx+mr*cos(.4),my+mr*sin(.4));g.fill()
+ // Layered distant mountain silhouettes
+ g.globalCompositeOperation='source-over'
+ for(let m=0;m<3;m++){g.fillStyle=['#29182d','#1c1227','#0e0b1c'][m];g.globalAlpha=.87;g.beginPath();g.moveTo(0,Y)
+ for(let i=0;i<=W+4;i+=4){let v=i/H;g.lineTo(i,Y-H*(.036+.026*(2-m)+.023*cos(v*18+m*4)+.011*sin(v*32)+.004*cos(i*.21))*Math.min(1,.18+abs(i-X)/U*2))}
+ g.lineTo(W,Y);g.fill()}
+ g.globalCompositeOperation='lighter';g.save();g.translate(X,Y);g.scale(U,U)
+ light(0,-.018,.45,.49);light(0,-.41,.63,.24*end)
+ const proj=(x,y,z)=>{let Z=x*B+z*C,F=zoom*3.8/(3.8-Z);return [(x*C-z*B)*F,(-.033+(y-1)*cos(tilt)+Z*sin(tilt))*F]}
+ for(let [s,u,q] of sprays){
+ let a=S((p-.45-(1-u)*3.6-q*.43)/1.25);if(!a)continue
+ g.globalAlpha=a*(.15+q*.47);g.strokeStyle=q<.5?'#e43075':q<.88?'#ff83b0':'#ffe1cc';g.lineWidth=.00052+q*.00068;g.beginPath()
+ for(let k=0;k<=9*a;k++){let v=s[k],b=proj(...v);g.lineTo(...b)}g.stroke()
+ }
+ for(let [b,r,u,q,f]of dust){
+ let m=S((p-.3-(1-u)*3.7-q*.35)/1.47),j=1-m,A=b+4*j+t*.28*j,L=r*m+j*(.07+.35*q)*(.18+.82*e(.1,1.12)),v=u*m+j*(.95-.45*q*sin(PI*m)-.065*sin(f+t))
+ let [x,y]=proj(L*cos(A),v,L*sin(A)),br=(.62+.36*sin(f+t*(1+q*2)))*(.82+.18*sin(A+rot)),size=.0008+.0026*q*q
+ g.fillStyle=q<.46?'#ff6497':'#ffe1ce';g.globalAlpha=br;g.fillRect(x,y,size,size)
+ if(q>.94){light(x,y,.015+q*.012,br*.65);light(x,y,.008,br,1)}
+ if(q>.991)star(x,y,.009+q*.008,br)
+ }
+ // Two narrow threads of light wind from the lake to the crown.
+ for(let l=0;l<2;l++){
+ let count=Math.floor(e(.19,5.43)*600)
+ g.beginPath()
+ for(let i=0;i<=count;i++){
+ let u=1-i/600,a=22*u+.3*sin(t*.51)+rot+l*.056,r=(.036+.35*u)*(1+.04*sin(u*35)),[x,y]=proj(r*cos(a),u+.004*l,r*sin(a))
+ g.lineTo(x,y)
+ if(i%4===0)light(x,y,.014,.25,0)
+ if(i===count&&p<5.5)star(x,y,.031,1)
+ }
+ g.lineWidth=.00135;g.strokeStyle=l?'#ffb0ac':'#ffe6d3';g.globalAlpha=.62;g.stroke()
+ }
+ if(end){star(0,-1.032,(.055+.005*sin(t*2)+.064*exp(-((p-5.96)**2)*6))*end,end)
+ light(0,-.029,.11,.95,0);g.strokeStyle='#ffe0bd';g.globalAlpha=end;g.lineWidth=.0025;g.strokeRect(-.031,-.048,.062,.047);g.strokeRect(-.035,-.055,.07,.012)
+ g.beginPath();g.moveTo(0,0);g.lineTo(0,-.055);for(let j of [-1,1])g.bezierCurveTo(j*.047,-.056,j*.017,-.093,0,-.055);g.stroke()}
+ g.restore()
+ // Mirror the live tree in progressively displaced strips of lake water.
+ g.globalCompositeOperation='source-over'
+ for(let y=0;y<H-Y-2;y+=2){
+ let a=y/(H-Y),dx=U*(.001+a*.026)*(sin(y*.45+t*2)+cos(y*.87-t*3))
+ g.globalAlpha=.53*(1-a)**1.5
+ g.drawImage(c,0,(Y-4-y*2.4)*D,c.width,4*D,dx,Y+y,W,2.2)
+ }
+ g.globalCompositeOperation='lighter'
+ for(let [x,y,q,f]of waves){g.globalAlpha=(.25+.22*sin(f+t*2))*(1-y);g.fillStyle='#ffc7be';g.fillRect(X+x*U*(.33+y),Y+y*(H-Y),U*(.002+.034*q),.75)}
+ g.globalCompositeOperation='source-over';g.textAlign='center';g.fillStyle='#ffeadb'
+ let tx=wide?W*.225:W/2,ty=wide?H*.456:H*.148,sz=wide?Math.min(H*.085,W*.048):Math.min(W*.109,H*.05)
+ g.globalAlpha=.85;g.font=''+Math.max(9,sz*.215)+'px Georgia';g.fillText('L U N A R I A     ·     X I I',tx,ty-sz*.98)
+ g.font='italic '+sz+'px Georgia,serif';g.globalAlpha=1;g.fillText('Merry Christmas',tx,ty+sz*.24,W*(wide?.385:.88))
+ g.font='13px "Noto Serif CJK SC",serif';g.globalAlpha=.86;g.fillText(p>6.45?'轻触礼盒，拆开月光来信':'星光正在靠岸',tx,wide?ty+sz*1.18:H*.938)
+ gift.hidden=p<6.45
+}
+function loop(ms){if(!loop.last||ms-loop.last>30){frame(ms/1000);loop.last=ms}requestAnimationFrame(loop)}
+function ring(){if(!playing)return;[523,784,988,1318].forEach((n,i)=>{let o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+.21*i;o.frequency.value=n;v.gain.setValueAtTime(.035,t);v.gain.exponentialRampToValueAtTime(.0001,t+2);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+2)})}
+$('#sound').onclick=()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();playing=!playing;playing?ac.resume():ac.suspend();$('#sound').textContent=playing?'♪ 音效开':'♪ 音效关';ring()}
+function replay(){begin=performance.now()/1000;ring()}
+$('#again').onclick=replay
+c.onpointerdown=e=>{down=[e.clientX,spin];c.setPointerCapture(e.pointerId)}
+c.onpointermove=e=>{if(down)spin=down[1]+(e.clientX-down[0])/U*4}
+c.onpointerup=e=>{if(down&&abs(e.clientX-down[0])<7)replay();down=null}
+c.onpointercancel=()=>down=null
+gift.onclick=()=>{veil.hidden=false;ring()}
+veil.onclick=e=>{if(e.target===veil||e.target.id==='close')veil.hidden=true}
+replay();requestAnimationFrame(loop)
+</script></html>
